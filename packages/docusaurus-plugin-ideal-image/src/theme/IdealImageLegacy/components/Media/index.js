@@ -5,6 +5,46 @@ import {icons as defaultIcons} from '../constants';
 
 const {load, loading, loaded, error, noicon, offline} = defaultIcons;
 
+// Props used internally by IdealImage/Media, that must not be forwarded to the
+// rendered <img> element. Any other prop (fetchPriority, loading, decoding,
+// data-*, aria-*...) is forwarded to the <img>, see
+// https://github.com/meta/docusaurus/issues/9930
+const internalProps = new Set([
+  'src',
+  'srcSet',
+  'width',
+  'height',
+  'alt',
+  'placeholder',
+  'icon',
+  'icons',
+  'iconColor',
+  'iconSize',
+  'theme',
+  'style',
+  'className',
+  'onClick',
+  'onDimensions',
+  'message',
+  'innerRef',
+  'nsSrc',
+  'nsSrcSet',
+  'ssr',
+  'getIcon',
+  'getMessage',
+  'getUrl',
+  'loader',
+  'shouldAutoDownload',
+  'threshold',
+  'children',
+]);
+
+function getImgProps(props) {
+  return Object.fromEntries(
+    Object.entries(props).filter(([key]) => !internalProps.has(key)),
+  );
+}
+
 export default class Media extends PureComponent {
   /*static propTypes = {
     /!** URL of the image *!/
@@ -102,6 +142,7 @@ export default class Media extends PureComponent {
   renderImage(props) {
     return props.icon === loaded ? (
       <img
+        {...getImgProps(props)}
         {...compose(props.theme.img)}
         src={props.src}
         alt={props.alt}
@@ -123,6 +164,7 @@ export default class Media extends PureComponent {
     return this.state.isMounted ? null : (
       <noscript>
         <img
+          {...getImgProps(props)}
           {...compose(props.theme.img, props.theme.noscript)}
           src={props.nsSrc}
           srcSet={props.nsSrcSet}
