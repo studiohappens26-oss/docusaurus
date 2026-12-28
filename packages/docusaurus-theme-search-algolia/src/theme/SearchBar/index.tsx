@@ -22,6 +22,7 @@ import {
 } from '@docusaurus/theme-search-algolia/client';
 import Translate from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import type {RouterType} from '@docusaurus/types';
 import type {
   InternalDocSearchHit,
   DocSearchModal as DocSearchModalType,
@@ -63,10 +64,26 @@ function importDocSearchModalIfNeeded(kind: ModalKind) {
   });
 }
 
+// With the hash router, withBaseUrl() turns internal urls into relative
+// urls ("./docs/intro"). <Link> removes the leading "." before navigating,
+// but history.push() would resolve "./docs/intro" against the current route
+// (for example "/blog/post" becomes "/blog/docs/intro"), so we do the same.
+// See https://github.com/meta/docusaurus/issues/10399
+function getHistoryPath(itemUrl: string, router: RouterType): string {
+  return router === 'hash' && itemUrl.startsWith('./')
+    ? itemUrl.slice(1)
+    : itemUrl;
+}
+
 function useNavigator({
   externalUrlRegex,
 }: Pick<DocSearchProps, 'externalUrlRegex'>) {
   const history = useHistory();
+  const {
+    siteConfig: {
+      future: {experimental_router: router},
+    },
+  } = useDocusaurusContext();
   const [navigator] = useState<DocSearchModalProps['navigator']>(() => {
     return {
       navigate(params) {
@@ -75,7 +92,7 @@ function useNavigator({
         if (isRegexpStringMatch(externalUrlRegex, params.itemUrl)) {
           window.location.href = params.itemUrl;
         } else {
-          history.push(params.itemUrl);
+          history.push(getHistoryPath(params.itemUrl, router));
         }
       },
     };
